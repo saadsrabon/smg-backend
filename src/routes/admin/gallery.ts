@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { eq, asc } from 'drizzle-orm';
+import { eq, asc, and } from 'drizzle-orm';
 import { requireDb } from '../../db/index.js';
 import { galleryCategories, galleryItems } from '../../db/schema.js';
 import { authMiddleware } from '../../middleware/auth.js';
@@ -26,11 +26,20 @@ router.get('/categories', async (_req, res) => {
 router.post('/categories', async (req, res) => {
   try {
     const { slug, nameEn, nameBn, sortOrder, isActive } = req.body;
+    const normalizedSlug = String(slug ?? '').trim().toLowerCase();
+    if (!normalizedSlug || !nameEn) {
+      res.status(400).json({ error: 'Slug and English name are required' });
+      return;
+    }
+    if (normalizedSlug === 'all') {
+      res.status(400).json({ error: 'Slug "all" is reserved for the gallery filter' });
+      return;
+    }
     const db = requireDb();
     const [created] = await db
       .insert(galleryCategories)
       .values({
-        slug,
+        slug: normalizedSlug,
         nameEn,
         nameBn,
         sortOrder: sortOrder ?? 0,
@@ -67,17 +76,38 @@ router.delete('/categories/:id', async (req, res) => {
   }
 });
 
-router.get('/items', async (_req, res) => {
+router.get('/items', async (req, res) => {
   try {
     const db = requireDb();
-    const items = await db
+    const categorySlug = (req.query.category as string | undefined)?.trim().toLowerCase();
+
+    let categoryId: string | undefined;
+    if (categorySlug && categorySlug !== 'all') {
+      const [cat] = await db
+        .select()
+        .from(galleryCategories)
+        .where(eq(galleryCategories.slug, categorySlug))
+        .limit(1);
+      if (!cat) {
+        res.json([]);
+        return;
+      }
+      categoryId = cat.id;
+    }
+
+    const baseQuery = db
       .select({
         item: galleryItems,
         category: galleryCategories,
       })
       .from(galleryItems)
-      .innerJoin(galleryCategories, eq(galleryItems.categoryId, galleryCategories.id))
-      .orderBy(asc(galleryItems.sortOrder));
+      .innerJoin(galleryCategories, eq(galleryItems.categoryId, galleryCategories.id));
+
+    const items = categoryId
+      ? await baseQuery
+          .where(eq(galleryItems.categoryId, categoryId))
+          .orderBy(asc(galleryItems.sortOrder))
+      : await baseQuery.orderBy(asc(galleryItems.sortOrder));
     res.json(items);
   } catch (e) {
     res.status(500).json({ error: (e as Error).message });

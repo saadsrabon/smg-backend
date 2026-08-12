@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { eq, asc } from 'drizzle-orm';
+import { eq, asc, and } from 'drizzle-orm';
 import { requireDb } from '../db/index.js';
 import { cmsHomepageSections, galleryCategories, galleryItems } from '../db/schema.js';
 
@@ -46,20 +46,33 @@ router.get('/gallery/categories', async (_req, res) => {
 router.get('/gallery', async (req, res) => {
   try {
     const db = requireDb();
-    const categorySlug = req.query.category as string | undefined;
+    const categorySlug = (req.query.category as string | undefined)?.trim().toLowerCase();
 
     let categoryId: string | undefined;
     if (categorySlug && categorySlug !== 'all') {
       const [cat] = await db
         .select()
         .from(galleryCategories)
-        .where(eq(galleryCategories.slug, categorySlug))
+        .where(
+          and(
+            eq(galleryCategories.slug, categorySlug),
+            eq(galleryCategories.isActive, true)
+          )
+        )
         .limit(1);
       if (!cat) {
         res.json([]);
         return;
       }
       categoryId = cat.id;
+    }
+
+    const conditions = [
+      eq(galleryItems.isPublished, true),
+      eq(galleryCategories.isActive, true),
+    ];
+    if (categoryId) {
+      conditions.push(eq(galleryItems.categoryId, categoryId));
     }
 
     const items = await db
@@ -69,15 +82,11 @@ router.get('/gallery', async (req, res) => {
       })
       .from(galleryItems)
       .innerJoin(galleryCategories, eq(galleryItems.categoryId, galleryCategories.id))
-      .where(eq(galleryItems.isPublished, true))
+      .where(and(...conditions))
       .orderBy(asc(galleryItems.sortOrder));
 
-    const filtered = categoryId
-      ? items.filter((r) => r.item.categoryId === categoryId)
-      : items;
-
     res.json(
-      filtered.map(({ item, category }) => ({
+      items.map(({ item, category }) => ({
         id: item.id,
         type: item.type,
         url: item.url,

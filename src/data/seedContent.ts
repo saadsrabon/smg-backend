@@ -1,4 +1,5 @@
 import type { SectionContent } from '../db/schema.js';
+import { founderModalContent } from './founderModalContent.js';
 
 const heroImages = [
   { key: 'slide-0', url: '', alt: 'Education', sortOrder: 0 },
@@ -281,18 +282,8 @@ export const seedCmsSections: Array<{
   },
   {
     sectionKey: 'founder_modal',
-    contentEn: {
-      title: 'A Message from Our Founder',
-      content: 'Over three decades ago, I left my home in Bangladesh to pursue a future in the United States...',
-      signature: 'Mohammad Zakir Hossain\nFounder & President, Shomajgori Foundation',
-      closeButtonText: 'Close',
-    },
-    contentBn: {
-      title: 'আমাদের প্রতিষ্ঠাতার বার্তা',
-      content: 'প্রায় তিন দশক আগে আমি বাংলাদেশ ছেড়ে যুক্তরাষ্ট্রে গিয়েছিলাম ভবিষ্যতের সন্ধানে...',
-      signature: 'মোহাম্মদ জাকির হোসেন\nপ্রতিষ্ঠাতা ও সভাপতি, সমাজ গড়ি ফাউন্ডেশন',
-      closeButtonText: 'বন্ধ করুন',
-    },
+    contentEn: founderModalContent.en,
+    contentBn: founderModalContent.bn,
   },
 ];
 

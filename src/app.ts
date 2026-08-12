@@ -13,13 +13,27 @@ import { errorHandler } from './middleware/errorHandler.js';
 export function createApp() {
   const app = express();
 
-  const origins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174')
+  const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174')
     .split(',')
-    .map((o) => o.trim());
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  const originPatterns = [
+    /^https:\/\/smg-admin[\w-]*\.vercel\.app$/,
+    /^https:\/\/([\w-]+\.)?shomajgori\.org$/,
+  ];
+
+  const isAllowedOrigin = (origin: string | undefined) => {
+    if (!origin) return true;
+    if (allowedOrigins.includes(origin)) return true;
+    return originPatterns.some((pattern) => pattern.test(origin));
+  };
 
   app.use(
     cors({
-      origin: origins,
+      origin(origin, callback) {
+        callback(null, isAllowedOrigin(origin));
+      },
       credentials: true,
     })
   );

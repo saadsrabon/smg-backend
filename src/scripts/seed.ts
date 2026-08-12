@@ -36,6 +36,15 @@ async function seed() {
     if (!existing) {
       await db.insert(cmsHomepageSections).values(section);
       console.log(`Seeded CMS section: ${section.sectionKey}`);
+      continue;
+    }
+
+    if (section.sectionKey === 'founder_modal') {
+      await db
+        .update(cmsHomepageSections)
+        .set({ contentEn: section.contentEn, contentBn: section.contentBn })
+        .where(eq(cmsHomepageSections.sectionKey, section.sectionKey));
+      console.log(`Updated CMS section: ${section.sectionKey}`);
     }
   }
 
