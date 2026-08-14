@@ -39,11 +39,37 @@ async function seed() {
       continue;
     }
 
-    if (section.sectionKey === 'founder_modal') {
-      await db
-        .update(cmsHomepageSections)
-        .set({ contentEn: section.contentEn, contentBn: section.contentBn })
-        .where(eq(cmsHomepageSections.sectionKey, section.sectionKey));
+    if (section.sectionKey === 'founder_modal' || section.sectionKey === 'hero') {
+      if (section.sectionKey === 'hero') {
+        const mergeHeroContent = (existing: Record<string, unknown>, seeded: Record<string, unknown>) => {
+          const existingImages = (existing.images as { key: string; url?: string; sortOrder?: number }[]) || [];
+          const seededImages = (seeded.images as { key: string; url?: string; sortOrder?: number }[]) || [];
+          const mergedImages = seededImages.map((seedImg) => {
+            const kept = existingImages.find((img) => img.key === seedImg.key);
+            return kept?.url ? kept : seedImg;
+          });
+          return { ...seeded, images: mergedImages };
+        };
+
+        await db
+          .update(cmsHomepageSections)
+          .set({
+            contentEn: mergeHeroContent(
+              existing.contentEn as Record<string, unknown>,
+              section.contentEn as Record<string, unknown>
+            ),
+            contentBn: mergeHeroContent(
+              existing.contentBn as Record<string, unknown>,
+              section.contentBn as Record<string, unknown>
+            ),
+          })
+          .where(eq(cmsHomepageSections.sectionKey, section.sectionKey));
+      } else {
+        await db
+          .update(cmsHomepageSections)
+          .set({ contentEn: section.contentEn, contentBn: section.contentBn })
+          .where(eq(cmsHomepageSections.sectionKey, section.sectionKey));
+      }
       console.log(`Updated CMS section: ${section.sectionKey}`);
     }
   }

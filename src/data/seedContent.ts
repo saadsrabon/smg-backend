@@ -5,6 +5,7 @@ const heroImages = [
   { key: 'slide-0', url: '', alt: 'Education', sortOrder: 0 },
   { key: 'slide-1', url: '', alt: 'Community', sortOrder: 1 },
   { key: 'slide-2', url: '', alt: 'Engagement', sortOrder: 2 },
+  { key: 'slide-3', url: '', alt: 'Economic', sortOrder: 3 },
 ];
 
 export const seedCmsSections: Array<{
@@ -27,7 +28,7 @@ export const seedCmsSections: Array<{
         { value: '50+', label: 'Programs' },
         { value: '1000+', label: 'Lives touched' },
       ],
-      slideLabels: ['Education', 'Community', 'Engagement'],
+      slideLabels: ['Education', 'Community', 'Engagement', 'Economic'],
       images: heroImages,
     },
     contentBn: {
@@ -43,7 +44,7 @@ export const seedCmsSections: Array<{
         { value: '50+', label: 'কার্যক্রম' },
         { value: '1000+', label: 'প্রভাব' },
       ],
-      slideLabels: ['শিক্ষা', 'কমিউনিটি', 'সম্পৃক্ততা'],
+      slideLabels: ['শিক্ষা', 'কমিউনিটি', 'সম্পৃক্ততা', 'অর্থনৈতিক'],
       images: heroImages,
     },
   },
