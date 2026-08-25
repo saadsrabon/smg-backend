@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { eq, asc, and } from 'drizzle-orm';
 import { requireDb } from '../db/index.js';
 import { cmsHomepageSections, galleryCategories, galleryItems } from '../db/schema.js';
+import { normalizeImpactSectionContent } from '../types/cmsSections.js';
 
 const router = Router();
 
@@ -13,7 +14,11 @@ router.get('/homepage', async (req, res) => {
 
     const result: Record<string, unknown> = {};
     for (const s of sections) {
-      result[s.sectionKey] = locale === 'bn' ? s.contentBn : s.contentEn;
+      const raw = locale === 'bn' ? s.contentBn : s.contentEn;
+      result[s.sectionKey] =
+        s.sectionKey === 'impact'
+          ? normalizeImpactSectionContent(raw as Record<string, unknown>)
+          : raw;
     }
 
     res.json({ locale, sections: result });

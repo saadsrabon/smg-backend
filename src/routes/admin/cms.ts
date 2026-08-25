@@ -5,6 +5,7 @@ import { cmsHomepageSections } from '../../db/schema.js';
 import { authMiddleware } from '../../middleware/auth.js';
 import { requireRole } from '../../middleware/rbac.js';
 import { SECTION_KEYS, type SectionKey } from '../../types/index.js';
+import { normalizeImpactSectionContent } from '../../types/cmsSections.js';
 
 const router = Router();
 
@@ -124,11 +125,12 @@ router.put('/homepage/:sectionKey', requireRole('cmsText', 'cmsImages', 'founder
         return { ...prev, images: incoming.images ?? prev.images };
       }
       if (canEditText) {
-        return {
+        const merged = {
           ...prev,
           ...incoming,
           images: canEditImages ? (incoming.images ?? prev.images) : prev.images,
         };
+        return sectionKey === 'impact' ? normalizeImpactSectionContent(merged) : merged;
       }
       return prev;
     };
