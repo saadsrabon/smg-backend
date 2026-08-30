@@ -202,6 +202,12 @@ export const seedCmsSections: Array<{
       subtitle: 'Glimpses of our community development programs in Vogdaburi',
       viewGalleryText: 'View Full Gallery',
       viewGalleryLink: '/gallery',
+      items: [
+        { title: 'Education Program', category: 'Education' },
+        { title: 'Economic Empowerment', category: 'Social' },
+        { title: 'Social Activities', category: 'Social' },
+        { title: 'Skills Development', category: 'Economic' },
+      ],
       images: [
         { key: 'photo-0', url: '', alt: 'Education Program', sortOrder: 0 },
         { key: 'photo-1', url: '', alt: 'Economic Empowerment', sortOrder: 1 },
@@ -215,6 +221,12 @@ export const seedCmsSections: Array<{
       subtitle: 'ভোগডাবুরিতে আমাদের কমিউনিটি উন্নয়ন কার্যক্রমের কিছু মুহূর্ত',
       viewGalleryText: 'সম্পূর্ণ গ্যালারি দেখুন',
       viewGalleryLink: '/gallery',
+      items: [
+        { title: 'শিক্ষা কার্যক্রম', category: 'শিক্ষা' },
+        { title: 'অর্থনৈতিক ক্ষমতায়ন', category: 'সামাজিক' },
+        { title: 'সামাজিক কার্যক্রম', category: 'সামাজিক' },
+        { title: 'দক্ষতা উন্নয়ন', category: 'অর্থনৈতিক' },
+      ],
       images: [
         { key: 'photo-0', url: '', alt: 'শিক্ষা কার্যক্রম', sortOrder: 0 },
         { key: 'photo-1', url: '', alt: 'অর্থনৈতিক ক্ষমতায়ন', sortOrder: 1 },
