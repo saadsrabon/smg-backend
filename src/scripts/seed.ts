@@ -3,9 +3,9 @@ import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
 import { requireDb } from '../db/index.js';
 import { users, cmsHomepageSections, galleryCategories } from '../db/schema.js';
-import { seedCmsSections, seedGalleryCategories } from '../data/seedContent.js';
-import { mergeCmsImages, mergeSectionContent } from '../data/cmsMerge.js';
-import { normalizeImpactSectionContent } from '../types/cmsSections.js';
+import { seedGalleryCategories } from '../data/seedContent.js';
+import { CMS_SECTION_KEYS } from '../data/cmsDefaults.js';
+import { resolveSectionContent } from '../data/cmsContent.js';
 
 async function seed() {
   const db = requireDb();
@@ -28,68 +28,29 @@ async function seed() {
     console.log(`Super admin already exists: ${email}`);
   }
 
-  for (const section of seedCmsSections) {
+  // Insert missing sections and fill in fields that do not exist yet.
+  // Content an editor has saved is never overwritten.
+  for (const sectionKey of CMS_SECTION_KEYS) {
     const [existing] = await db
       .select()
       .from(cmsHomepageSections)
-      .where(eq(cmsHomepageSections.sectionKey, section.sectionKey))
+      .where(eq(cmsHomepageSections.sectionKey, sectionKey))
       .limit(1);
 
+    const contentEn = resolveSectionContent(sectionKey, 'en', existing?.contentEn);
+    const contentBn = resolveSectionContent(sectionKey, 'bn', existing?.contentBn);
+
     if (!existing) {
-      await db.insert(cmsHomepageSections).values(section);
-      console.log(`Seeded CMS section: ${section.sectionKey}`);
+      await db.insert(cmsHomepageSections).values({ sectionKey, contentEn, contentBn });
+      console.log(`Seeded CMS section: ${sectionKey}`);
       continue;
     }
 
-    if (section.sectionKey === 'founder_modal' || section.sectionKey === 'hero' || section.sectionKey === 'impact') {
-      if (section.sectionKey === 'hero') {
-        const mergeHeroContent = (existing: Record<string, unknown>, seeded: Record<string, unknown>) => {
-          const existingImages = (existing.images as { key: string; url?: string; sortOrder?: number }[]) || [];
-          const seededImages = (seeded.images as { key: string; url?: string; sortOrder?: number }[]) || [];
-          const mergedImages = mergeCmsImages(existingImages, seededImages);
-          return { ...seeded, images: mergedImages };
-        };
-
-        await db
-          .update(cmsHomepageSections)
-          .set({
-            contentEn: mergeHeroContent(
-              existing.contentEn as Record<string, unknown>,
-              section.contentEn as Record<string, unknown>
-            ),
-            contentBn: mergeHeroContent(
-              existing.contentBn as Record<string, unknown>,
-              section.contentBn as Record<string, unknown>
-            ),
-          })
-          .where(eq(cmsHomepageSections.sectionKey, section.sectionKey));
-      } else if (section.sectionKey === 'impact') {
-        const mergeImpactContent = (existing: Record<string, unknown>, seeded: Record<string, unknown>) =>
-          normalizeImpactSectionContent(
-            mergeSectionContent(existing, seeded) as Record<string, unknown>
-          );
-
-        await db
-          .update(cmsHomepageSections)
-          .set({
-            contentEn: mergeImpactContent(
-              existing.contentEn as Record<string, unknown>,
-              section.contentEn as Record<string, unknown>
-            ),
-            contentBn: mergeImpactContent(
-              existing.contentBn as Record<string, unknown>,
-              section.contentBn as Record<string, unknown>
-            ),
-          })
-          .where(eq(cmsHomepageSections.sectionKey, section.sectionKey));
-      } else {
-        await db
-          .update(cmsHomepageSections)
-          .set({ contentEn: section.contentEn, contentBn: section.contentBn })
-          .where(eq(cmsHomepageSections.sectionKey, section.sectionKey));
-      }
-      console.log(`Updated CMS section: ${section.sectionKey}`);
-    }
+    await db
+      .update(cmsHomepageSections)
+      .set({ contentEn, contentBn })
+      .where(eq(cmsHomepageSections.sectionKey, sectionKey));
+    console.log(`Filled missing fields for CMS section: ${sectionKey}`);
   }
 
   for (const cat of seedGalleryCategories) {

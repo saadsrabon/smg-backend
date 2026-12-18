@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { eq, asc, and } from 'drizzle-orm';
 import { requireDb } from '../db/index.js';
 import { cmsHomepageSections, galleryCategories, galleryItems } from '../db/schema.js';
-import { normalizeImpactSectionContent } from '../types/cmsSections.js';
+import { CMS_SECTION_KEYS } from '../data/cmsDefaults.js';
+import { isSectionKey, resolveSectionContent } from '../data/cmsContent.js';
 
 const router = Router();
 
@@ -10,15 +11,15 @@ router.get('/homepage', async (req, res) => {
   try {
     const locale = (req.query.locale as string) === 'bn' ? 'bn' : 'en';
     const db = requireDb();
-    const sections = await db.select().from(cmsHomepageSections);
+    const rows = await db.select().from(cmsHomepageSections);
+    const stored = new Map(rows.map((r) => [r.sectionKey, locale === 'bn' ? r.contentBn : r.contentEn]));
 
     const result: Record<string, unknown> = {};
-    for (const s of sections) {
-      const raw = locale === 'bn' ? s.contentBn : s.contentEn;
-      result[s.sectionKey] =
-        s.sectionKey === 'impact'
-          ? normalizeImpactSectionContent(raw as Record<string, unknown>)
-          : raw;
+    for (const key of CMS_SECTION_KEYS) {
+      result[key] = resolveSectionContent(key, locale, stored.get(key));
+    }
+    for (const [key, raw] of stored) {
+      if (!isSectionKey(key)) result[key] = raw;
     }
 
     res.json({ locale, sections: result });
