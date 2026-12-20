@@ -8,19 +8,8 @@ export type JwtPayload = {
 
 export type AuthUser = JwtPayload & { name: string };
 
-export const SECTION_KEYS = [
-  'hero',
-  'about',
-  'programs',
-  'impact',
-  'photos',
-  'activities',
-  'contact',
-  'footer',
-  'founder_modal',
-] as const;
-
-export type SectionKey = (typeof SECTION_KEYS)[number];
+export { CMS_SECTION_KEYS as SECTION_KEYS } from '../data/cmsDefaults.js';
+export type { CmsSectionKey as SectionKey } from '../data/cmsDefaults.js';
 
 export const ROLE_PERMISSIONS = {
   dashboard: ['super_admin', 'admin', 'manager', 'media_manager'] as UserRole[],
